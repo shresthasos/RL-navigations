@@ -55,8 +55,8 @@ class TurtleBotEnv(gym.Env):
         self.MAX_ANGULAR_VEL  = 2.0       # rad/s
         self.MAX_GOAL_DIST    = math.hypot(5.0, 5.0)   # rough arena diagonal
 
-        self.GOAL_TOLERANCE   = 0.1    
-        self.MIN_SPAWN_DIST   = 0.8    
+        self.GOAL_TOLERANCE   = 0.05
+        self.MIN_SPAWN_DIST   = 0.8
         self.MAX_STEPS        = 6000
 
         # PyBullet world
@@ -139,13 +139,13 @@ class TurtleBotEnv(gym.Env):
     def _pick_spawn_and_goal(self):
         for _ in range(200):
             goal = np.array([
-                random.uniform(-2.0, 2.0),
-                random.uniform(-2.0, 2.0)
+                random.uniform(-2.1,2.1),
+                random.uniform(-2.1, 2.1)
             ], dtype=np.float32)
 
             spawn = [
-                random.uniform(-2.0, 2.0),
-                random.uniform(-2.0, 2.0),
+                random.uniform(-2.1, 2.1),
+                random.uniform(-2.1, 2.1),
                 random.uniform(-math.pi, math.pi)
             ]
             dist = math.hypot(goal[0] - spawn[0], goal[1] - spawn[1])
@@ -201,33 +201,34 @@ class TurtleBotEnv(gym.Env):
 
         obs = self._get_obs()
         dist_norm = float(obs[0])
-        dist_m    = dist_norm 
+        dist_m    = dist_norm
         lidar_min = float(np.min(self.lidar))          # metres
 
   
         collision = check_collision(
             self.physicsClient, self.robotId, self.planeId
         )
-        progress = self.prev_distance - dist_norm      
-        reward   = 1.00 * progress
+        progress = self.prev_distance - dist_m    
+        reward   = 2.00 * progress
 
         SAFE_DIST = 0.2
         if lidar_min < SAFE_DIST:
-            reward += -0.2 * (1.0 - lidar_min / SAFE_DIST) ** 2
+            reward += -0.1 * (1.0 - lidar_min / SAFE_DIST) ** 2
 
         
-        reward += -0.005
+        reward += -0.001
         reached_goal = dist_m < self.GOAL_TOLERANCE
 
         if collision:
-            reward = -20.0
+            reward = -5.0
         elif reached_goal:
-            reward = 20.0
+            reward = 5.0
 
         terminated = collision or reached_goal
         truncated  = self.step_count >= self.MAX_STEPS
 
-        self.prev_distance = dist_norm
+        if not terminated:
+            self.prev_distance = dist_m
 
         return obs, float(reward), terminated, truncated, {}
 

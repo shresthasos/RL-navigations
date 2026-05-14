@@ -32,7 +32,6 @@ def create_wall(
         physicsClientId=client,
     )
 
-
 def create_box(
     client: int,
     pos: list,
@@ -108,12 +107,7 @@ def create_world(render: bool = False):
     create_wall(client, [ 0.0,  2.5, 0.1], [3.0, 0.06, 0.5])   # top
     create_wall(client, [ 0.0, -2.5, 0.1], [3.0, 0.06, 0.5])   # bottom
 
-    # ── Interior obstacles ─────────────────────────────────────────────────
-    # create_pillar(client, [ 1.0,  1.0], radius=0.14, height=0.8)
-    # create_pillar(client, [-1.0,  1.0], radius=0.14, height=0.8)
-    # create_box(client, [ 1.2, -1.0])
-    # create_box(client, [-1.2, -1.0])
-    # create_box(client, [ 1.0,  1.0])
+
     create_pillar(client, [ 0.0,  0.0], radius=0.14, height=0.8)  # center
     create_pillar(client, [ 1.8, -1.0], radius=0.14, height=0.8)
     create_pillar(client, [-1.8, -1.0], radius=0.14, height=0.8)
@@ -128,6 +122,8 @@ def create_world(render: bool = False):
     create_box(client,[1.2,-1.0])
     create_box(client,[-1.2,-1.0])
     create_box(client, [1.0,1.0])
+    # create_wall(client, [1.0,  1.0, 0.1], [0.06, 1.0, 0.5])   # left
+   
 
     
 
@@ -160,7 +156,7 @@ if __name__ == "__main__":
     client, robot_id, plane_id = create_world(render=True)
     print(f"Connected: client={client}, robot={robot_id}, plane={plane_id}")
 
-    while True:          # 10 seconds @ 240 Hz
+    while True:        
         p.stepSimulation(physicsClientId=client)
         time.sleep(1.0 / 240.0)
 

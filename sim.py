@@ -4,15 +4,15 @@ import numpy as np
 import pybullet as p
 
 
-WHEEL_RADIUS        = 0.033    # m
-WHEEL_BASE          = 0.160    # m   (left ↔ right wheel centre distance)
+WHEEL_RADIUS        = 0.033  
+WHEEL_BASE          = 0.160    
 LEFT_WHEEL_JOINT    = 1
 RIGHT_WHEEL_JOINT   = 2
 
 DEFAULT_NUM_RAYS    = 36
-DEFAULT_LIDAR_RANGE = 3.5      # m
-LIDAR_RANGE_MIN     = 0.12     # m   (inside-robot blind zone)
-LIDAR_HEIGHT_OFFSET = 0.10     # m   above base-link origin
+DEFAULT_LIDAR_RANGE = 3.5    
+LIDAR_RANGE_MIN     = 0.12   
+LIDAR_HEIGHT_OFFSET = 0.10     
 
 
 def create_goal_marker(
@@ -32,7 +32,7 @@ def create_goal_marker(
     )
     return p.createMultiBody(
         baseMass=0,
-        baseCollisionShapeIndex=-1,      # no collision – robot can drive over it
+        baseCollisionShapeIndex=-1,    
         baseVisualShapeIndex=visual,
         basePosition=[x, y, z],
         physicsClientId=client,
@@ -47,7 +47,6 @@ def reset_robot(
     theta: float = math.pi / 2,
     stop_wheels: bool = True,
 ) -> None:
-    """Teleport the robot to (x, y, theta) and zero all velocities."""
     pos = [x, y, 0.01]
     orn = p.getQuaternionFromEuler([0.0, 0.0, theta])
 
@@ -80,7 +79,7 @@ def reset_goal_marker(
     y: float,
     z: float = 0.01,
 ) -> None:
-    """Teleport an existing goal marker to a new (x, y) position."""
+     #moving the goal position to new positions
     if marker_id is None or marker_id < 0:
         return
     p.resetBasePositionAndOrientation(
@@ -95,8 +94,9 @@ def apply_velocity(
     robot_id: int,
     linear: float,
     angular: float,
-    max_force: float = 10.0,
+    max_force: float = 100.0,
 ) -> None:
+   # convert the linear and angular to individual wheel velocities using differential drive kinematics
     v_left  = (linear - angular * WHEEL_BASE / 2.0) / WHEEL_RADIUS
     v_right = (linear + angular * WHEEL_BASE / 2.0) / WHEEL_RADIUS
 
@@ -139,8 +139,8 @@ def get_lidar_scan(
 
     ranges = []
     for r in results:
-        object_uid   = r[0]     # -1 → no hit
-        hit_fraction = r[2]     # 0.0 – 1.0
+        object_uid   = r[0]    
+        hit_fraction = r[2]    
 
         if object_uid == -1:
             ranges.append(lidar_range)
@@ -164,9 +164,9 @@ def get_robot_state(client: int, robot_id: int) -> dict:
         "roll":    roll,
         "pitch":   pitch,
         "yaw":     yaw,
-        "quat":    orn,          # (x, y, z, w)
-        "lin_vel": lin_vel,      # (vx, vy, vz) world frame
-        "ang_vel": ang_vel,      # (wx, wy, wz) world frame
+        "quat":    orn,         
+        "lin_vel": lin_vel,  
+        "ang_vel": ang_vel,     
     }
 
 
@@ -187,7 +187,7 @@ def check_collision(
 
     for c in contacts:
         other_body   = c[2]    # body B uid
-        normal_force = c[9]    # contact normal force magnitude
+        normal_force = c[9]   
         if other_body not in ignored and normal_force > force_threshold:
             return True
 
