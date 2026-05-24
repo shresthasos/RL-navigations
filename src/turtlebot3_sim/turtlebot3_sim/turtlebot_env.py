@@ -847,8 +847,6 @@ class TurtleBotEnv(gym.Env):
     # ( 1.8, -1.5, math.pi),
     # (-1.8, -1.5, 0.0),
 ]
-
-    # ---------- GOAL POINTS [x, y] ----------
     GOAL_LIST = [
         ( 0.0, -1.2),
         ( 1.3, -0.5),
@@ -864,8 +862,6 @@ class TurtleBotEnv(gym.Env):
 
     def __init__(self):
         super().__init__()
-
-        # ---------- CONSTANTS ----------
         self.LIDAR_RANGE = 3.5
         self.MAX_LINEAR_VEL = 0.22
         self.MAX_ANGULAR_VEL = 2.0
@@ -873,8 +869,6 @@ class TurtleBotEnv(gym.Env):
 
         self.GOAL_TOLERANCE = 0.1
         self.MAX_STEPS = 6000
-
-        # ---------- ROS ----------
         rclpy.init()
         self.node = Node("turtlebot_env")
 
@@ -885,8 +879,6 @@ class TurtleBotEnv(gym.Env):
         self.cmd_pub = self.node.create_publisher(Twist, "cmd_vel", 10)
         self.reset_pub = self.node.create_publisher(Pose2D, "/reset_pose", 10)
         self.goal_pub = self.node.create_publisher(Point, "/goal_position", 10)
-
-        # ---------- STATE ----------
         self.x = 0.0
         self.y = 0.0
         self.yaw = 0.0
@@ -899,8 +891,6 @@ class TurtleBotEnv(gym.Env):
         self.prev_distance = None
         self.collision = False
         self.step_count = 0
-
-        # ---------- OBSERVATION SPACE ----------
         self.observation_space = spaces.Box(
             low=np.array(
                 [0.0] +
@@ -921,13 +911,12 @@ class TurtleBotEnv(gym.Env):
             dtype=np.float32
         )
 
-        # ---------- ACTION SPACE ----------
+       
         self.action_space = spaces.Box(
             low=np.array([-1.0, -1.0], dtype=np.float32),
             high=np.array([1.0, 1.0], dtype=np.float32),
         )
 
-    # ================= ROS CALLBACKS =================
 
     def collision_cb(self, msg):
         self.collision = msg.data
@@ -946,8 +935,6 @@ class TurtleBotEnv(gym.Env):
 
     def lidar_cb(self, msg):
         self.lidar = np.array(msg.ranges, dtype=np.float32)
-
-    # ================= OBSERVATION =================
 
     def _get_obs(self):
         dx = self.goal[0] - self.x
@@ -978,7 +965,6 @@ class TurtleBotEnv(gym.Env):
 
         return obs
 
-    # ================= ACTION =================
 
     def _apply_action(self, action):
         linear = ((action[0] + 1.0) / 2.0) * self.MAX_LINEAR_VEL
@@ -993,7 +979,6 @@ class TurtleBotEnv(gym.Env):
         for _ in range(5):
             rclpy.spin_once(self.node, timeout_sec=0.02)
 
-    # ================= STEP =================
 
     def step(self, action):
         self.step_count += 1
@@ -1031,14 +1016,12 @@ class TurtleBotEnv(gym.Env):
 
         return obs, float(reward), terminated, truncated, {}
 
-    # ================= RESET =================
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
 
         self._stop_robot()
 
-        # --- Ensure goal and spawn distance >= 1.5 ---
         while True:
 
             goal = np.array([
@@ -1086,7 +1069,6 @@ class TurtleBotEnv(gym.Env):
 
         return obs, {}
 
-    # ================= UTIL =================
 
     def _stop_robot(self):
         cmd = Twist()

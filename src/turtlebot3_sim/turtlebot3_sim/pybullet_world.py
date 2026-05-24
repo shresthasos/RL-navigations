@@ -77,7 +77,7 @@ def create_box(pos, size=0.1):
     )
 
 
-# ---------- PILLAR ----------
+
 def create_pillar(pos, radius=0.2, height=1.0):
     collision = p.createCollisionShape(
         p.GEOM_CYLINDER,
@@ -100,7 +100,7 @@ def create_pillar(pos, radius=0.2, height=1.0):
     )
 
 
-# ---------- VISUAL GOAL (NO COLLISION) ----------
+
 def create_goal_marker(pos):
 
     visual = p.createVisualShape(
@@ -120,7 +120,7 @@ def create_goal_marker(pos):
 
 def create_world():
 
-    physicsClient = p.connect(p.GUI)  # Use p.GUI for visualization, p.DIRECT for headless
+    physicsClient = p.connect(p.GUI) 
     p.setAdditionalSearchPath(pybullet_data.getDataPath())
     p.setGravity(0, 0, -9.8)
 
@@ -206,7 +206,6 @@ if __name__ == "__main__":
 
 
 
-# # ---------- MAIN LOOP ----------
 if __name__ == "__main__":
     physicsClient, robotId, planeId = create_world()
     p.resetDebugVisualizerCamera(cameraDistance=8, cameraYaw=50, cameraPitch=-35, cameraTargetPosition=[0,0,0])

@@ -108,7 +108,6 @@ import rclpy
 from stable_baselines3 import PPO
 from turtlebot_env import TurtleBotEnv
 
-# Initialize environment and load model
 env = TurtleBotEnv()
 
 # model_path = "/home/sostika/my_py/turtlebot_final.zip"

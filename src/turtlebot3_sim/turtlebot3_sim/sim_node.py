@@ -17,15 +17,11 @@ from geometry_msgs.msg import Pose2D
 from .pybullet_world import create_goal_marker
 WHEEL_RADIUS = 0.033   # metres
 WHEEL_BASE   = 0.160   # metres (distance between wheels)
-
-# Joint indices in the URDF (verify against your URDF if different)
 LEFT_WHEEL_JOINT  = 1
 RIGHT_WHEEL_JOINT = 2
 
-# LiDAR mount height above base (metres)
+# LiDAR mount height above base
 LIDAR_HEIGHT_OFFSET = 0.10
-
-# Minimum valid LiDAR range (avoids self-hits inside robot body)
 LIDAR_RANGE_MIN = 0.12
 
 
@@ -35,8 +31,6 @@ class TurtleBotSim(Node):
         self.get_logger().info("Starting PyBullet TurtleBot3 Simulation...")
 
         self.physicsClient, self.robotId, self.planeId = create_world()
-
-        # ── ROS2 interfaces ─────────────────────────────────────────────
         self.sub_cmd   = self.create_subscription(Twist, 'cmd_vel', self.cmd_vel_callback, 10)
         # self.sub_wheel = self.create_subscription(JointState,"cmd_wheel", self.joint_state_callback,10)
         self.pub_scan  = self.create_publisher(LaserScan, 'scan', 10)
@@ -47,13 +41,10 @@ class TurtleBotSim(Node):
         self.collision = False
         self.goal_sub = self.create_subscription(Point,'/goal_position',self.goal_callback,10)
       
-
-        # ── Simulation parameters ──────────────────────────────────────
         self.num_lidar_rays = 36
         self.lidar_range    = 3.5
-        self.goal_marker = None  # PyBullet ID for the visual goal marker
+        self.goal_marker = None 
 
-        # Current desired robot velocity [linear_x, angular_z]
         self._linear  = 0.0
         self._angular = 0.0
         self.l_speed = 0.0
@@ -62,15 +53,10 @@ class TurtleBotSim(Node):
         # Default start pose
         self.start_pos =[0.0, -2.0, 0.01]
         self.start_orn = p.getQuaternionFromEuler([0, 0, math.pi/2]) 
-
         self.timer = self.create_timer(1.0 / 240.0, self.step_sim)
-
         self.get_logger().info("TurtleBotSim ready.")
 
-    # ────────────────────────────────────────────────────────────────────
-    #  Callbacks
-    # ────────────────────────────────────────────────────────────────────
-
+   
     def cmd_vel_callback(self, msg: Twist):
         self._linear  = msg.linear.x
         self._angular = msg.angular.z
@@ -124,7 +110,6 @@ class TurtleBotSim(Node):
     #     return response
 
     def step_sim(self):
-        # FIX: Proper differential-drive kinematics using robot geometry
         left_vel  = (self._linear - self._angular * WHEEL_BASE / 2.0) / WHEEL_RADIUS
         right_vel = (self._linear + self._angular * WHEEL_BASE / 2.0) / WHEEL_RADIUS
 
@@ -136,28 +121,19 @@ class TurtleBotSim(Node):
             self.robotId, RIGHT_WHEEL_JOINT,
             p.VELOCITY_CONTROL, targetVelocity=right_vel
         )
-
-        # Publish sensors BEFORE stepping so they reflect the current state
         self._publish_lidar_scan()
         self._publish_odometry()
-
-        # Advance the physics engine by one step
         p.stepSimulation()
-        # Check collision
         contacts = p.getContactPoints(bodyA=self.robotId)
         self.collision = any(c[2] != self.planeId for c in contacts)
-
-        # Publish collision flag
         msg = Bool()
         msg.data = self.collision
         self.pub_collision.publish(msg)
     
     def goal_callback(self, msg):
         if self.goal_marker is None:
-            # First tim→ create a goal is set e the marker
             self.goal_marker = create_goal_marker([msg.x, msg.y])
         else:
-            # Move the existing marker
             p.resetBasePositionAndOrientation(
                 self.goal_marker,
                 [msg.x, msg.y, 0.01],
@@ -176,7 +152,6 @@ class TurtleBotSim(Node):
         scan_msg.angle_min       = 0.0
         scan_msg.angle_max       = 2.0 * np.pi
         scan_msg.angle_increment = 2.0 * np.pi / self.num_lidar_rays
-        # FIX: range_min must be > 0 to exclude hits inside the robot body
         scan_msg.range_min       = LIDAR_RANGE_MIN
         scan_msg.range_max       = self.lidar_range
         scan_msg.ranges          = self._perform_lidar_scan()
@@ -205,15 +180,11 @@ class TurtleBotSim(Node):
 
         ranges = []
         for r in results:
-            object_uid  = r[0]   # -1 means no hit
-            hit_fraction = r[2]  # 0.0–1.0; multiply by range for distance
-
+            object_uid  = r[0]    # 0.0–1.0; multiply by range for distance
             if object_uid == -1:
-                # No obstacle hit → report max range
                 ranges.append(self.lidar_range)
             else:
                 distance = hit_fraction * self.lidar_range
-                # Clamp to valid sensor range
                 ranges.append(float(np.clip(distance, LIDAR_RANGE_MIN, self.lidar_range)))
 
         return ranges
@@ -247,7 +218,6 @@ class TurtleBotSim(Node):
 
 
     def destroy_node(self):
-        """Disconnect PyBullet physics server on shutdown."""
         self.get_logger().info("Shutting down PyBullet...")
         p.disconnect(self.physicsClient)
         super().destroy_node()

@@ -20,19 +20,17 @@ def train():
     os.makedirs(MODELS_DIR, exist_ok=True)
     os.makedirs(CHECKPOINT_DIR, exist_ok=True)
     os.makedirs(LOG_PATH, exist_ok=True)
-
-    # --- Environment ---
     env = Monitor(TurtleBotEnv())
 
-    # --- Checkpoint Callback ---
+
     checkpoint_callback = CheckpointCallback(
-        save_freq=10000,  # 🔥 safer (less loss if crash)
+        save_freq=10000, 
         save_path=CHECKPOINT_DIR,
         name_prefix=f"{MODEL_NAME}_ckpt",
         verbose=1
     )
 
-    # --- Model Load or Create ---
+    
     if os.path.exists(SAVE_PATH + ".zip"):
         print(f">>> Loading existing model: {SAVE_PATH}")
 
@@ -45,8 +43,7 @@ def train():
             
         )
 
-        reset_timesteps = False  # ✅ continue training
-    else:
+        reset_timesteps = False 
         print(">>> No existing model found. Training from scratch...")
 
         model = PPO(
@@ -60,10 +57,10 @@ def train():
             gae_lambda=0.95,
             ent_coef=0.00,
             verbose=1,
-            tensorboard_log=LOG_PATH   # ✅ ENABLE LOGGING
+            tensorboard_log=LOG_PATH  
         )
 
-        reset_timesteps = True  # ✅ new training
+        reset_timesteps = True 
 
     # --- Training ---
     print(f"Starting training for {MODEL_NAME}...")
@@ -73,7 +70,7 @@ def train():
             total_timesteps=750000,
             reset_num_timesteps=reset_timesteps,
             callback=checkpoint_callback,
-            tb_log_name=MODEL_NAME   # ✅ SAME NAME → same TB graph continues
+            tb_log_name=MODEL_NAME  
         )
 
     except KeyboardInterrupt:
@@ -83,10 +80,8 @@ def train():
         print(f"\n>>> ERROR: {e}")
 
     finally:
-        # --- Save model ---
+        
         model.save(SAVE_PATH)
-
-        # --- Backup ---
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M")
         backup_path = f"{SAVE_PATH}_backup_{timestamp}.zip"
         shutil.copy(SAVE_PATH + ".zip", backup_path)
